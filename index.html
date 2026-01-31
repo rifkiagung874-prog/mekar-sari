@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Pemuda Mekar Sari - Final Secure</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        .page { display: none; animation: fadeIn 0.3s ease-in-out; }
+        .page-active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .admin-only { display: none; }
+        .is-admin .admin-only { display: block; }
+        .is-admin .admin-inline { display: inline-block; }
+        #toast { visibility: hidden; min-width: 250px; background-color: #1e3a8a; color: #fff; text-align: center; border-radius: 50px; padding: 16px; position: fixed; z-index: 300; left: 50%; transform: translateX(-50%); top: 30px; font-weight: 800; text-transform: uppercase; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        #toast.show { visibility: visible; animation: slideIn 0.4s, slideOut 0.4s 2.6s; }
+        @keyframes slideIn { from {top: -50px; opacity: 0;} to {top: 30px; opacity: 1;} }
+        @keyframes slideOut { from {top: 30px; opacity: 1;} to {top: -50px; opacity: 0;} }
+        .card-struktur { background: white; border-radius: 1.5rem; padding: 1.2rem; text-align: center; border: 1px solid #eee; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .edit-name { outline: none; border-radius: 4px; transition: all 0.2s; }
+        .is-admin .edit-name:focus { background: #f0f7ff; border: 1px dashed #1e3a8a; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans select-none">
+
+    <div id="toast">Notifikasi</div>
+
+    <div id="modalLogin" class="fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-[2.5rem] p-8 shadow-2xl text-center border-4 border-blue-900">
+            <div class="bg-blue-900 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-shield-alt text-white text-xl"></i>
+            </div>
+            <h3 class="font-black text-xl text-blue-900 uppercase">Akses Pengurus</h3>
+            <p class="text-[10px] text-gray-400 mt-1 uppercase tracking-widest">Masukkan Password Mekar Sari</p>
+            
+            <div class="relative mt-6">
+                <input type="password" id="inputPass" placeholder="••••••••" 
+                    class="w-full p-5 bg-gray-100 rounded-3xl border-none focus:ring-4 focus:ring-blue-200 outline-none text-center text-xl tracking-widest text-blue-900">
+                <button type="button" onclick="toggleViewPass()" class="absolute right-5 top-1/2 -translate-y-1/2 text-gray-400">
+                    <i id="eyeIcon" class="fas fa-eye"></i>
+                </button>
+            </div>
+
+            <button onclick="submitLogin()" class="w-full mt-4 bg-blue-900 text-white font-black py-4 rounded-3xl uppercase text-xs tracking-widest shadow-lg hover:bg-blue-800 transition-all">
+                Masuk Sekarang
+            </button>
+            <button onclick="closeModal()" class="mt-4 text-[10px] font-bold uppercase text-gray-400">Batal</button>
+        </div>
+    </div>
+
+    <nav id="mainNav" class="fixed w-full z-50 bg-blue-900 text-white shadow-xl hidden">
+        <div class="container mx-auto px-6 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-2 cursor-pointer" onclick="showPage('home')">
+                <span class="text-lg font-black uppercase italic">MEKAR SARI</span>
+            </div>
+            <ul class="flex gap-4 text-[9px] font-black uppercase items-center">
+                <li><button onclick="showPage('struktur')">Struktur</button></li>
+                <li><button onclick="showPage('anggota')">Anggota</button></li>
+                <li><button onclick="showPage('projek')">Projek</button></li>
+                <li><button onclick="showPage('keuangan')" class="text-orange-400">Kas</button></li>
+                <li><button onclick="showPage('home')" class="ml-2"><i class="fas fa-home text-sm"></i></button></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="fixed bottom-8 right-8 z-[100]">
+        <button id="btnLogin" onclick="openModal()" class="bg-blue-900 text-white w-14 h-14 rounded-full shadow-2xl flex items-center justify-center"><i class="fas fa-lock text-lg"></i></button>
+        <button id="btnLogout" onclick="logoutAdmin()" class="hidden bg-red-600 text-white w-14 h-14 rounded-full shadow-2xl flex items-center justify-center"><i class="fas fa-power-off text-lg"></i></button>
+    </div>
+
+    <section id="page-home" class="page page-active relative h-screen flex items-center justify-center text-center text-white overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-b from-black/70 to-blue-900/90 z-10"></div>
+        <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1523580494863-6f3031224c94?q=80&w=2070&auto=format&fit=crop')] bg-cover bg-center"></div>
+        <div class="relative z-20 px-6">
+            <div id="adminBadge" class="hidden mb-4 bg-green-500 px-4 py-1 rounded-full text-[9px] font-black uppercase mx-auto w-fit shadow-lg">Administrator Aktif</div>
+            <h1 class="text-6xl md:text-8xl font-black mb-6 tracking-tighter uppercase leading-none">Mekar <br><span class="text-green-400">Sari</span></h1>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-10">
+                <button onclick="showPage('struktur')" class="border border-white/30 p-5 rounded-2xl hover:bg-white/10 font-bold uppercase text-[9px]">Struktur</button>
+                <button onclick="showPage('anggota')" class="border border-white/30 p-5 rounded-2xl hover:bg-white/10 font-bold uppercase text-[9px]">Anggota</button>
+                <button onclick="showPage('projek')" class="border border-white/30 p-5 rounded-2xl hover:bg-white/10 font-bold uppercase text-[9px]">Projek</button>
+                <button onclick="showPage('keuangan')" class="border border-white/30 p-5 rounded-2xl hover:bg-white/10 font-bold uppercase text-[9px]">Laporan Kas</button>
+            </div>
+            <div class="admin-only mt-6">
+                <button onclick="downloadBackup()" class="bg-blue-600 px-6 py-2 rounded-full text-[9px] font-black uppercase"><i class="fas fa-download mr-2"></i> Backup Data</button>
+            </div>
+        </div>
+    </section>
+
+    <section id="page-struktur" class="page pt-24 pb-20 container mx-auto px-6">
+        <h2 class="text-3xl font-black text-blue-900 mb-8 border-l-4 border-blue-900 pl-4 uppercase">Struktur Organisasi</h2>
+        <div id="strukturContainer" class="max-w-3xl mx-auto space-y-6"></div>
+    </section>
+
+    <section id="page-anggota" class="page pt-24 pb-20 container mx-auto px-6">
+        <h2 class="text-3xl font-black text-blue-900 mb-8 border-l-4 border-green-500 pl-4 uppercase">Data Anggota</h2>
+        <div class="admin-only mb-8 bg-white p-6 rounded-3xl shadow-lg border">
+            <form id="formAnggota" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <input type="text" id="nama" placeholder="Nama Lengkap" class="p-4 bg-gray-50 rounded-xl border outline-none" required>
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="number" id="rt" placeholder="RT" class="p-4 bg-gray-50 rounded-xl border" required>
+                    <input type="number" id="rw" placeholder="RW" class="p-4 bg-gray-50 rounded-xl border" required>
+                </div>
+                <select id="jk" class="p-4 bg-gray-50 rounded-xl border font-bold">
+                    <option value="L">Laki-laki</option>
+                    <option value="P">Perempuan</option>
+                </select>
+                <button class="bg-blue-900 text-white font-black rounded-xl uppercase text-[10px]">Tambah</button>
+            </form>
+        </div>
+        <div class="bg-white rounded-3xl shadow-xl overflow-hidden border">
+            <table class="w-full text-left">
+                <thead class="bg-gray-50 text-[9px] font-black uppercase text-gray-500">
+                    <tr><th class="p-5">Nama</th><th class="p-5 text-center">RT/RW</th><th class="p-5 text-center admin-only">Aksi</th></tr>
+                </thead>
+                <tbody id="tabelAnggota" class="divide-y font-bold text-sm"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section id="page-projek" class="page pt-24 pb-20 container mx-auto px-6">
+        <h2 class="text-3xl font-black text-blue-900 mb-8 border-l-4 border-orange-500 pl-4 uppercase">Program Kerja</h2>
+        <div class="max-w-2xl mx-auto">
+            <div class="admin-only mb-6"><form id="formProjek" class="flex gap-2"><input type="text" id="namaProjek" placeholder="Rencana kegiatan..." class="flex-grow p-4 bg-white rounded-xl border outline-none" required><button class="bg-orange-500 text-white px-8 rounded-xl font-black uppercase text-[10px]">Add</button></form></div>
+            <div id="listProjek" class="space-y-3"></div>
+        </div>
+    </section>
+
+    <section id="page-keuangan" class="page pt-24 pb-20 container mx-auto px-6">
+        <h2 class="text-3xl font-black text-blue-900 mb-8 border-l-4 border-blue-900 pl-4 uppercase">Catatan Kas</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <div class="bg-white p-6 rounded-3xl shadow-md border-b-4 border-green-500"><p class="text-[9px] font-bold text-gray-400 uppercase">Masuk</p><span id="totalMasuk" class="text-xl font-black text-green-600">0</span></div>
+            <div class="bg-white p-6 rounded-3xl shadow-md border-b-4 border-red-500"><p class="text-[9px] font-bold text-gray-400 uppercase">Keluar</p><span id="totalKeluar" class="text-xl font-black text-red-600">0</span></div>
+            <div class="bg-blue-900 p-6 rounded-3xl shadow-md text-white"><p class="text-[9px] font-bold text-white/50 uppercase">Saldo Akhir</p><span id="saldoAkhir" class="text-xl font-black text-green-400">0</span></div>
+        </div>
+        <div class="admin-only mb-6 bg-white p-6 rounded-3xl shadow-lg border">
+            <form id="formKeuangan" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <input type="text" id="ketKeuangan" placeholder="Keterangan" class="p-4 bg-gray-50 rounded-xl border outline-none" required>
+                <select id="tipeKeuangan" class="p-4 bg-gray-50 rounded-xl border font-bold"><option value="masuk">Masuk (+)</option><option value="keluar">Keluar (-)</option></select>
+                <input type="number" id="jumlahKeuangan" placeholder="Nominal" class="p-4 bg-gray-50 rounded-xl border outline-none" required>
+                <button class="bg-blue-900 text-white font-black rounded-xl uppercase text-[10px]">Simpan</button>
+            </form>
+        </div>
+        <div class="bg-white rounded-3xl shadow-xl overflow-hidden border">
+            <table class="w-full text-left text-sm font-bold">
+                <thead class="bg-gray-50 text-[9px] text-gray-400 uppercase"><tr><th class="p-5">Keterangan</th><th class="p-5">Jumlah</th><th class="p-5 text-center admin-only">Aksi</th></tr></thead>
+                <tbody id="tabelKeuangan" class="divide-y"></tbody>
+            </table>
+        </div>
+        <div id="logContainer"></div>
+    </section>
+
+    <script>
+        // --- 1. CONFIG & DB ---
+        const _SYST_SALT = "MS_2026_ULTRA";
+        const _0x_u = "aHR0cHM6Ly9wZW11ZGEtbWVrYXItc2FyaS1kZWZhdWx0LXJ0ZGIuYXNpYS1zb3V0aGVhc3QxLmZpcmViYXNlZGF0YWJhc2UuYXBwLy5qc29u";
+        let _SECURE_AUTH = false;
+        let _SESSION_KEY = null;
+
+        // --- 2. SECURITY ENGINE ---
+        const encrypt = (d, k) => CryptoJS.AES.encrypt(JSON.stringify(d), k).toString();
+        const decrypt = (c, k) => { 
+            try { 
+                const b = CryptoJS.AES.decrypt(c, k); 
+                const res = b.toString(CryptoJS.enc.Utf8);
+                return res ? JSON.parse(res) : null;
+            } catch(e) { return null; } 
+        };
+
+        // --- 3. AUTH SYSTEM ---
+        window.toggleViewPass = () => {
+            const p = document.getElementById('inputPass');
+            const i = document.getElementById('eyeIcon');
+            p.type = p.type === "password" ? "text" : "password";
+            i.classList.toggle('fa-eye'); i.classList.toggle('fa-eye-slash');
+        };
+
+        window.submitLogin = async () => {
+            const val = document.getElementById('inputPass').value;
+            // Password Langsung: mekarsari12
+            if (val === "mekarsari12") {
+                _SECURE_AUTH = true;
+                _SESSION_KEY = CryptoJS.PBKDF2(val, _SYST_SALT, { keySize: 256/32, iterations: 1000 }).toString();
+                
+                document.body.classList.add('is-admin');
+                document.getElementById('btnLogin').classList.add('hidden');
+                document.getElementById('btnLogout').classList.remove('hidden');
+                document.getElementById('adminBadge').classList.remove('hidden');
+                
+                closeModal();
+                showNotif("✅ Selamat Datang Admin");
+                
+                // Cek apakah data di Firebase terkunci/lama
+                const raw = await fetch(atob(_0x_u)).then(r => r.json());
+                if (typeof raw === 'string' && !decrypt(raw, _SESSION_KEY)) {
+                    // Jika data lama tidak bisa dibuka dengan kunci baru, tawarkan reset atau biarkan kosong
+                    console.warn("Data lama terenkripsi dengan kunci berbeda.");
+                } else if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+                    // Migrasi dari data mentah ke enkripsi
+                    await saveData(raw);
+                }
+                
+                await addLog("LOGIN BERHASIL");
+                renderAll();
+            } else {
+                showNotif("❌ Password Salah");
+            }
+        };
+
+        window.logoutAdmin = () => {
+            _SECURE_AUTH = false; _SESSION_KEY = null;
+            document.body.classList.remove('is-admin');
+            document.getElementById('btnLogin').classList.remove('hidden');
+            document.getElementById('btnLogout').classList.add('hidden');
+            document.getElementById('adminBadge').classList.add('hidden');
+            showNotif("🔴 Sesi Berakhir");
+            renderAll();
+        };
+
+        // --- 4. DATA CORE ---
+        const loadData = async () => {
+            try {
+                const r = await fetch(atob(_0x_u)); const d = await r.json();
+                if (typeof d === 'string') {
+                    if (!_SESSION_KEY) return { struktur:{}, anggota:[], projek:[], kas:[], logs:[] };
+                    return decrypt(d, _SESSION_KEY) || { struktur:{}, anggota:[], projek:[], kas:[], logs:[] };
+                }
+                return d || { struktur:{}, anggota:[], projek:[], kas:[], logs:[] };
+            } catch(e) { return { struktur:{}, anggota:[], projek:[], kas:[], logs:[] }; }
+        };
+
+        const saveData = async (d) => {
+            if (!_SECURE_AUTH) return;
+            const payload = encrypt(d, _SESSION_KEY);
+            await fetch(atob(_0x_u), { method: 'PUT', body: JSON.stringify(payload) });
+            renderAll();
+        };
+
+        const addLog = async (act) => {
+            const d = await loadData(); if (!d.logs) d.logs = [];
+            d.logs.unshift({ time: new Date().toLocaleString('id-ID'), act: act });
+            if (d.logs.length > 15) d.logs.pop();
+            if (_SECURE_AUTH) await saveData(d);
+        };
+
+        window.downloadBackup = async () => {
+            const d = await loadData();
+            const blob = new Blob([JSON.stringify(d, null, 4)], { type: "application/json" });
+            const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+            a.download = `MEKARSARI_BACKUP.json`; a.click();
+        };
+
+        // --- 5. UI RENDERER ---
+        const renderAll = async () => {
+            const data = await loadData();
+            const isAdmin = _SECURE_AUTH;
+
+            // Struktur
+            const s = data.struktur || { ketua: "Belum Diatur", wakil: "-", sekretaris: "-", bendahara: "-" };
+            document.getElementById('strukturContainer').innerHTML = `
+                <div class="card-struktur border-b-4 border-blue-900 mx-auto w-64">
+                    <p class="text-[8px] font-black text-blue-900 uppercase mb-1">Ketua</p>
+                    <h3 class="font-black uppercase edit-name" contenteditable="${isAdmin}" onblur="updateStruktur('ketua', this.innerText)">${s.ketua}</h3>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="card-struktur border-b-4 border-green-500"><p class="text-[8px] font-bold text-green-600 uppercase">Wakil</p><h3 class="font-bold uppercase edit-name" contenteditable="${isAdmin}" onblur="updateStruktur('wakil', this.innerText)">${s.wakil}</h3></div>
+                    <div class="card-struktur border-b-4 border-orange-400"><p class="text-[8px] font-bold text-orange-600 uppercase">Sekretaris</p><h3 class="font-bold uppercase edit-name" contenteditable="${isAdmin}" onblur="updateStruktur('sekretaris', this.innerText)">${s.sekretaris}</h3></div>
+                    <div class="card-struktur border-b-4 border-blue-400"><p class="text-[8px] font-bold text-blue-400 uppercase">Bendahara</p><h3 class="font-bold uppercase edit-name" contenteditable="${isAdmin}" onblur="updateStruktur('bendahara', this.innerText)">${s.bendahara}</h3></div>
+                </div>`;
+
+            // Anggota
+            document.getElementById('tabelAnggota').innerHTML = (data.anggota || []).map((a, i) => `
+                <tr><td class="p-5 uppercase">${a.nama} <span class="text-[8px] text-gray-400">${a.jk}</span></td><td class="p-5 text-center text-xs font-mono">RT${a.rt}/RW${a.rw}</td><td class="p-5 text-center admin-only"><button onclick="hapusData('anggota', ${i})" class="text-red-400"><i class="fas fa-trash"></i></button></td></tr>
+            `).join('');
+
+            // Projek
+            document.getElementById('listProjek').innerHTML = (data.projek || []).map((p, i) => `
+                <div class="flex items-center justify-between p-5 bg-white rounded-2xl border shadow-sm">
+                    <div class="flex items-center gap-4">
+                        <input type="checkbox" ${p.done?'checked':''} onchange="toggleProjek(${i})" class="w-5 h-5 admin-inline" ${!isAdmin?'disabled':''}>
+                        <span class="font-bold uppercase text-xs ${p.done?'line-through opacity-40':''}">${p.nama}</span>
+                    </div>
+                    <button onclick="hapusData('projek', ${i})" class="text-gray-300 admin-only"><i class="fas fa-times-circle"></i></button>
+                </div>
+            `).join('');
+
+            // Keuangan
+            let m=0, k=0;
+            document.getElementById('tabelKeuangan').innerHTML = (data.kas || []).map((item, i) => {
+                item.tipe === 'masuk' ? m+=item.jml : k+=item.jml;
+                return `<tr><td class="p-5 uppercase text-xs">${item.ket}</td><td class="p-5 ${item.tipe==='masuk'?'text-green-600':'text-red-600'}">Rp ${item.jml.toLocaleString()}</td><td class="p-5 text-center admin-only"><button onclick="hapusData('kas', ${i})" class="text-red-300"><i class="fas fa-trash"></i></button></td></tr>`;
+            }).join('');
+            document.getElementById('totalMasuk').innerText = "Rp " + m.toLocaleString();
+            document.getElementById('totalKeluar').innerText = "Rp " + k.toLocaleString();
+            document.getElementById('saldoAkhir').innerText = "Rp " + (m-k).toLocaleString();
+
+            // Logs
+            if (isAdmin && data.logs) {
+                document.getElementById('logContainer').innerHTML = `<div class="mt-8 bg-gray-900 text-green-400 p-6 rounded-3xl font-mono text-[10px] overflow-hidden"><p class="mb-2 border-b border-white/10 pb-2 uppercase tracking-widest">Security Audit</p>${data.logs.map(l => `<div>[${l.time}] ${l.act}</div>`).join('')}</div>`;
+            } else document.getElementById('logContainer').innerHTML = '';
+        };
+
+        // --- 6. ACTIONS ---
+        window.updateStruktur = async (k, v) => { const d = await loadData(); d.struktur[k] = v; await saveData(d); await addLog(`Edit Struktur: ${k}`); };
+        window.hapusData = async (f, i) => { if(confirm('Hapus data ini?')) { const d = await loadData(); d[f].splice(i, 1); await saveData(d); await addLog(`Hapus dari ${f}`); } };
+        window.toggleProjek = async (i) => { const d = await loadData(); d.projek[i].done = !d.projek[i].done; await saveData(d); };
+
+        document.getElementById('formAnggota').onsubmit = async (e) => {
+            e.preventDefault(); const d = await loadData();
+            d.anggota.push({ nama: document.getElementById('nama').value, jk: document.getElementById('jk').value, rt: document.getElementById('rt').value, rw: document.getElementById('rw').value });
+            await saveData(d); e.target.reset(); await addLog("Tambah Anggota Baru");
+        };
+
+        document.getElementById('formKeuangan').onsubmit = async (e) => {
+            e.preventDefault(); const d = await loadData();
+            d.kas.push({ ket: document.getElementById('ketKeuangan').value, tipe: document.getElementById('tipeKeuangan').value, jml: parseInt(document.getElementById('jumlahKeuangan').value) });
+            await saveData(d); e.target.reset(); await addLog("Tambah Catatan Kas");
+        };
+
+        document.getElementById('formProjek').onsubmit = async (e) => {
+            e.preventDefault(); const d = await loadData();
+            d.projek.push({ nama: document.getElementById('namaProjek').value, done: false });
+            await saveData(d); e.target.reset(); await addLog("Tambah Rencana Kerja");
+        };
+
+        // --- 7. UTILS ---
+        function showNotif(m) { const x = document.getElementById("toast"); x.innerText = m; x.className = "show"; setTimeout(() => x.className = "", 3000); }
+        function showPage(p) {
+            document.querySelectorAll('.page').forEach(pg => pg.classList.remove('page-active'));
+            document.getElementById('page-' + p).classList.add('page-active');
+            p === 'home' ? document.getElementById('mainNav').classList.add('hidden') : document.getElementById('mainNav').classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+        function openModal() { document.getElementById('modalLogin').classList.replace('hidden', 'flex'); document.getElementById('inputPass').focus(); }
+        function closeModal() { document.getElementById('modalLogin').classList.replace('flex', 'hidden'); document.getElementById('inputPass').value = ''; }
+        
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        window.onload = renderAll;
+    </script>
+</body>
+</html>
